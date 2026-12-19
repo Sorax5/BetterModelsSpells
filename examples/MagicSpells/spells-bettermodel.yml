@@ -1,0 +1,665 @@
+# BetterModelsSpells example spells.
+# Models: plugins/BetterModel/models/{fireball,explosion,golem}.bbmodel (copied by `./gradlew runServer`).
+#
+# Quick start: /c bm_kit gives every wand below. Ops know every spell, but MagicSpells
+# builds the spellbook on join: after /op, rejoin (or /ms reload) before casting.
+#
+#   Fire staff     right click: bm_fireball        left click: bm_meteor
+#   Ember orb      right click: bm_ember_shield (toggle)
+#   Golem heart    right click: bm_golem (toggle)  left click: bm_golem_smash
+#   Stone rune     right click: bm_petrify         left click: bm_summon_golem
+#   Any golem      right click its back rock: ride it (bm_golem_ride)   hit its chest: +4 damage (bm_golem_weakpoint)
+#   /c bm_stone_disguise   ModelBuffSpell: wear the golem model for 20 s (toggle)
+#
+# Your own golem form is only visible in third person (F5): in first person the camera is inside the model.
+# Spells starting with fx_ are sub-spells (helper-spell): don't cast them directly.
+#
+# Display options, on the `bettermodel` effect and ModelSpell:
+#   tint: "rrggbb"          multiply the texture by a color (recolor one model into variants)
+#   glow: true              outline visible through walls, glow-color: "rrggbb" to color it
+#   brightness: 0-15        fixed light level, 15 = fullbright (fire that lights up at night)
+#   enchant: true           enchantment glint
+#   hide-bones: [a, b]      hide these bones and their children
+# Effect `bettermodel` only:
+#   orient: false           the model keeps a fixed facing instead of following the location's yaw (default true)
+#   orient-pitch: true      also tilt with the location's pitch (default false)
+#   hide-entity: true       hide the entity when attached to a player/mob (default false: entity stays visible)
+# Effect `playeranimation` (model in plugins/BetterModel/players, see spells-todoroki.yml):
+#   position: caster, model: caster, animation: slam   -> the player's own skin performs the pose
+# ModelSpell `mount: true`: the caster climbs on the first seat (bone p_...) of the target's model.
+# Passive triggers on model hitboxes (bones b_..., ob_..., p_..., group "hitbox", bounding boxes):
+#   modelhit [model[:bone],...]        you damage a hitbox      caster = you, target = the model's entity
+#   modelinteract [model[:bone],...]   you right-click a hitbox
+#   Bones are named without their prefix: p_seat -> seat, b_core -> core.
+
+magic-items:
+  bm_fire_staff:
+    type: blaze_rod
+    name: "<gradient:#ffe27a:#e0341b><bold>Fire Staff"
+    fake-glint: true
+    lore:
+      - "<gray>Right click: <gold>Fireball <dark_gray>(splash damage, burns)"
+      - "<gray>Left click: <gold>Meteor where you look"
+  bm_ember_orb:
+    type: magma_cream
+    name: "<gradient:#ffb02e:#c42a1b><bold>Ember Orb"
+    fake-glint: true
+    lore:
+      - "<gray>Right click: <gold>Ember shield <dark_gray>(toggle, 20 s)"
+      - "<dark_gray>Orbiting fireballs ignite nearby monsters."
+  bm_golem_heart:
+    type: heart_of_the_sea
+    name: "<gradient:#d9fffb:#2bb3b0><bold>Golem Heart"
+    fake-glint: true
+    lore:
+      - "<gray>Right click: <aqua>Golem form <dark_gray>(toggle, 30 s, F5 to see it)"
+      - "<gray>Left click: <aqua>Ground smash <dark_gray>(golem form only)"
+  bm_stone_rune:
+    type: echo_shard
+    name: "<gradient:#8f949a:#5ef2e6><bold>Stone Rune"
+    fake-glint: true
+    lore:
+      - "<gray>Right click: <aqua>Petrify the mob you look at"
+      - "<gray>Left click: <aqua>Summon a golem that hunts monsters"
+
+bm_kit:
+  spell-class: ".instant.ConjureSpell"
+  add-to-inventory: true
+  items:
+    - bm_fire_staff 1
+    - bm_ember_orb 1
+    - bm_golem_heart 1
+    - bm_stone_rune 1
+  str-cast-self: "<gold>BetterModel wands received."
+
+# ---------------------------------------------------------------------------
+# Fire staff: effect `bettermodel` on a projectile and at fixed positions
+# ---------------------------------------------------------------------------
+
+# The core teleports the model along the path (ModelEffect extends EntityEffect).
+bm_fireball:
+  spell-class: ".instant.ParticleProjectileSpell"
+  right-click-cast-item: bm_fire_staff
+  cooldown: 0.5
+  relative-offset: "1.2,1.4,0"   # leave from the chest, in front of the caster
+  projectile-velocity: 14
+  tick-interval: 1
+  special-effect-interval: 1
+  max-distance: 40
+  hit-radius: 1
+  hit-air-at-end: true
+  spell-on-hit-entity: fx_fireball_impact
+  spell-on-hit-ground: fx_fireball_impact
+  spell-on-hit-air: fx_fireball_impact
+  effects:
+    model:
+      position: projectile
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      scale: 0.8
+      orient-pitch: true
+    flames:
+      position: special
+      effect: particles
+      particle-name: flame
+      count: 4
+      speed: 0.02
+      horiz-spread: 0.2
+      vert-spread: 0.2
+    smoke:
+      position: special
+      effect: particles
+      particle-name: smoke
+      count: 2
+      speed: 0.01
+      horiz-spread: 0.15
+      vert-spread: 0.15
+    shoot:
+      position: caster
+      effect: sound
+      sound: entity.blaze.shoot
+
+# Splash: everything within 2.5 blocks of the impact takes damage and burns.
+# fail-if-no-targets false: the explosion plays even when nothing is hit.
+fx_fireball_impact:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 2.5
+  vertical-radius: 2
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_scorch
+    - fx_ignite
+  effects:
+    boom:
+      position: special
+      effect: bettermodel
+      model: explosion
+      animation: play   # no duration: the model is removed when its one-shot animation ends
+      scale: 1.2
+    sound:
+      position: special
+      effect: sound
+      sound: entity.generic.explode
+      volume: 0.8
+
+fx_scorch:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 5
+
+fx_ignite:
+  spell-class: ".targeted.CombustSpell"
+  helper-spell: true
+  fire-ticks: 60
+
+# Telegraphed AOE: a fire ring marks the spot, the meteor lands 0.8 s later.
+bm_meteor:
+  spell-class: ".TargetedMultiSpell"
+  left-click-cast-item: bm_fire_staff
+  range: 30
+  cooldown: 4
+  spells:
+    - fx_meteor_mark
+    - DELAY 16
+    - fx_meteor_impact
+
+fx_meteor_mark:
+  spell-class: ".targeted.DummySpell"
+  helper-spell: true
+  effects:
+    ring:
+      position: target
+      effect: particles
+      particle-name: flame
+      count: 60
+      speed: 0.01
+      horiz-spread: 2.5
+      vert-spread: 0.05
+    warning:
+      position: target
+      effect: sound
+      sound: entity.blaze.ambient
+      pitch: 0.6
+
+fx_meteor_impact:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 5
+  vertical-radius: 3
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_meteor_damage
+    - fx_ignite
+  effects:
+    boom:
+      position: special
+      effect: bettermodel
+      model: explosion
+      animation: play
+      scale: 2.2
+    sound:
+      position: special
+      effect: sound
+      sound: entity.generic.explode
+    rumble:
+      position: special
+      effect: sound
+      sound: entity.warden.sonic_boom
+      volume: 0.4
+      pitch: 1.6
+
+fx_meteor_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 10
+
+# ---------------------------------------------------------------------------
+# Ember orb: real buff (FlamewalkSpell) dressed with orbiting models
+# ---------------------------------------------------------------------------
+
+# Three fireballs 120° apart. effect-interval 1 moves them every tick (default 20 = once per second),
+# drag-entity spawns each model once and teleports it. Each orb gets a particle tail on the same orbit.
+bm_ember_shield:
+  spell-class: ".buff.FlamewalkSpell"
+  right-click-cast-item: bm_ember_orb
+  can-target: monsters
+  duration: 20
+  toggle: true
+  radius: 3.5
+  tick-interval: 10
+  fire-ticks: 60
+  str-fade: "<gray>The embers die down."
+  effects:
+    orb_1: &orb
+      position: orbit
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      scale: 0.45
+      drag-entity: true
+      effect-interval: 1
+      orbit-radius: 1.4
+      orbit-y-offset: 1
+      orbit-seconds-per-revolution: 1.2
+    orb_2:
+      <<: *orb
+      orbit-horiz-offset: 120
+    orb_3:
+      <<: *orb
+      orbit-horiz-offset: 240
+    tail_1: &tail
+      position: orbit
+      effect: particles
+      particle-name: flame
+      count: 1
+      speed: 0
+      effect-interval: 1
+      orbit-radius: 1.4
+      orbit-y-offset: 1
+      orbit-seconds-per-revolution: 1.2
+    tail_2:
+      <<: *tail
+      orbit-horiz-offset: 120
+    tail_3:
+      <<: *tail
+      orbit-horiz-offset: 240
+    ignite:
+      position: caster
+      effect: sound
+      sound: item.firecharge.use
+    burn:
+      position: target
+      effect: particles
+      particle-name: flame
+      count: 12
+      speed: 0.05
+      horiz-spread: 0.3
+      vert-spread: 0.6
+    burn_sound:
+      position: target
+      effect: sound
+      sound: entity.blaze.hurt
+      volume: 0.5
+    extinguish:
+      position: disabled
+      effect: sound
+      sound: block.fire.extinguish
+
+# ---------------------------------------------------------------------------
+# Golem heart: ModelSpell + condition `hasmodel`, lifetime owned by a buff
+# ---------------------------------------------------------------------------
+
+# Right click: resist buff + model + potions. Already a golem? `castinstead` toggles the buff off,
+# and its spell-on-end removes the model (same path as the 30 s expiry).
+bm_golem:
+  spell-class: ".MultiSpell"
+  right-click-cast-item: bm_golem_heart
+  cooldown: 1
+  modifiers:
+    - hasmodel golem castinstead fx_golem_armor
+  spells:
+    - fx_golem_armor
+    - fx_golem_form
+    - fx_golem_might
+  effects:
+    title:
+      position: caster
+      effect: title
+      title: "<gradient:#d9fffb:#2bb3b0><bold>Stone Golem"
+      subtitle: "<gray>Left click: ground smash · F5 to see yourself"
+      fade-in: 5
+      stay: 40
+      fade-out: 10
+    dust:
+      position: caster
+      effect: particles
+      particle-name: cloud
+      count: 30
+      speed: 0.05
+      horiz-spread: 0.8
+      vert-spread: 0.4
+    sound:
+      position: caster
+      effect: sound
+      sound: entity.iron_golem.repair
+    roar:
+      position: caster
+      effect: sound
+      sound: entity.ravager.roar
+      volume: 0.7
+      delay: 6
+
+# Takes 40% damage while it lasts.
+fx_golem_armor:
+  spell-class: ".buff.ResistSpell"
+  helper-spell: true
+  duration: 30
+  toggle: true
+  cancel-on-death: true
+  damage-types: true
+  multiplier: 0.4
+  spell-on-end: fx_golem_off
+  str-fade: "<gray>The stone crumbles away."
+  effects:
+    dust:
+      position: disabled
+      effect: particles
+      particle-name: cloud
+      count: 30
+      speed: 0.05
+      horiz-spread: 0.8
+      vert-spread: 0.6
+    sound:
+      position: disabled
+      effect: sound
+      sound: block.stone.break
+
+fx_golem_form:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  can-target: self
+  model: golem
+  animation: roar
+
+fx_golem_might:
+  spell-class: ".targeted.PotionEffectSpell"
+  helper-spell: true
+  potion-effects:
+    - {type: slowness, duration: 600, strength: 0, hidden: true}
+    - {type: strength, duration: 600, strength: 1, hidden: true}
+
+fx_golem_off:
+  spell-class: ".MultiSpell"
+  helper-spell: true
+  spells:
+    - fx_golem_unform
+    - fx_golem_cleanse
+
+fx_golem_unform:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  can-target: self
+  model: golem
+  remove: true
+
+fx_golem_cleanse:
+  spell-class: ".targeted.CleanseSpell"
+  helper-spell: true
+  can-target: self
+  remove:
+    - slowness
+    - strength
+
+# Left click while transformed: `attack` animation (not automatic in BetterModel),
+# then the shockwave 10 ticks later when the fists hit the ground.
+bm_golem_smash:
+  spell-class: ".MultiSpell"
+  left-click-cast-item: bm_golem_heart
+  cooldown: 1.5
+  modifiers:
+    - hasmodel golem required$$<red>Become a golem first (right click).
+  spells:
+    - fx_golem_swing
+    - DELAY 10
+    - fx_golem_quake
+  effects:
+    swing:
+      position: caster
+      effect: sound
+      sound: entity.iron_golem.attack
+
+fx_golem_swing:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  can-target: self
+  model: golem
+  animation: attack
+
+fx_golem_quake:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 4
+  vertical-radius: 2
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_golem_toss
+  effects:
+    impact:
+      position: special
+      effect: bettermodel
+      model: explosion
+      animation: play
+      scale: 1.4
+      forward-offset: 2
+    quake:
+      position: special
+      effect: sound
+      sound: entity.generic.explode
+      volume: 0.6
+      pitch: 0.7
+
+fx_golem_toss:
+  spell-class: ".targeted.ForcetossSpell"
+  helper-spell: true
+  damage: 6
+  vertical-force: 8
+  horizontal-force: 12
+
+# ---------------------------------------------------------------------------
+# Stone rune: ModelSpell on mobs, summoned golem driven by SpawnEntitySpell
+# ---------------------------------------------------------------------------
+
+# Petrify: golem skin + heavy slowness on the mob you look at, 10 s.
+bm_petrify:
+  spell-class: ".TargetedMultiSpell"
+  right-click-cast-item: bm_stone_rune
+  can-target: nonplayers
+  require-entity-target: true
+  range: 20
+  cooldown: 1
+  str-no-target: "<gray>Look at a mob."
+  spells:
+    - fx_petrify_skin
+    - fx_petrify_root
+  effects:
+    dust:
+      position: target
+      effect: particles
+      particle-name: cloud
+      count: 25
+      speed: 0.05
+      horiz-spread: 0.6
+      vert-spread: 0.6
+    sound:
+      position: target
+      effect: sound
+      sound: entity.zombie_villager.converted
+
+# Display options (also on the `bettermodel` effect): stone-gray tint + outline seen through walls.
+fx_petrify_skin:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  model: golem
+  duration: 200
+  tint: "9a9a9a"
+  glow: true
+  glow-color: "d0d0d0"
+
+fx_petrify_root:
+  spell-class: ".targeted.PotionEffectSpell"
+  helper-spell: true
+  targeted: true
+  type: slowness
+  duration: 200
+  strength: 3
+
+# Golem ally for 30 s. can-target + target-interval make it hunt monsters (never the summoner).
+# BetterModel plays spawn/idle/walk by itself; attack-spell triggers the `attack` animation.
+bm_summon_golem:
+  spell-class: ".targeted.SpawnEntitySpell"
+  left-click-cast-item: bm_stone_rune
+  can-target: monsters
+  range: 20
+  cooldown: 3
+  location: target
+  duration: 600
+  target-interval: 20
+  target-range: 16
+  cancel-attack: false
+  spell-on-spawn: fx_golem_skin
+  attack-spell: fx_golem_strike(targeting=location)
+  spell-on-death: fx_golem_crumble
+  entity:
+    entity: iron_golem
+  effects:
+    boom:
+      position: target
+      effect: bettermodel
+      model: explosion
+      animation: play
+      scale: 1.5
+    sound:
+      position: target
+      effect: sound
+      sound: entity.iron_golem.repair
+
+fx_golem_skin:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  model: golem
+
+# attack-spell runs with caster = summoner, target = victim, location = the golem.
+# targeting=location casts this AOE on the golem's spot; `hasmodel golem` keeps only the golem itself.
+fx_golem_strike:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  can-target: nonplayers
+  horizontal-radius: 1
+  vertical-radius: 1
+  max-targets: 1
+  use-proximity: true
+  target-modifiers:
+    - hasmodel golem required
+  spells:
+    - fx_golem_swing_mob
+  effects:
+    impact:
+      position: special
+      effect: bettermodel
+      model: explosion
+      animation: play
+      scale: 0.8
+      forward-offset: 1.5
+      delay: 8
+
+fx_golem_swing_mob:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  model: golem
+  animation: attack
+
+fx_golem_crumble:
+  spell-class: ".targeted.DummySpell"
+  helper-spell: true
+  effects:
+    dust:
+      position: target
+      effect: particles
+      particle-name: cloud
+      count: 40
+      speed: 0.08
+      horiz-spread: 0.8
+      vert-spread: 1
+    sound:
+      position: target
+      effect: sound
+      sound: entity.iron_golem.death
+
+# ---------------------------------------------------------------------------
+# Golem hitboxes: golem.bbmodel has a seat (bone p_seat, the rock on its back)
+# and a weak point (bone b_core, its chest). Passive spells: known by ops, no item needed.
+# ---------------------------------------------------------------------------
+
+# Right-click the rock on any golem's back to climb on: the summoned golem (you steer it),
+# a petrified mob, or a player in golem form. Sneak to get off.
+bm_golem_ride:
+  spell-class: ".PassiveSpell"
+  cooldown: 1
+  triggers:
+    - modelinteract golem:seat
+  spells:
+    - fx_golem_mount
+
+fx_golem_mount:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  helper-spell: true
+  model: golem
+  mount: true
+  effects:
+    sound:
+      position: target
+      effect: sound
+      sound: entity.horse.saddle
+
+# Weak point: every hit on a golem's chest deals 4 bonus damage, with a crack of light.
+bm_golem_weakpoint:
+  spell-class: ".PassiveSpell"
+  triggers:
+    - modelhit golem:core
+  spells:
+    - fx_golem_crack
+
+fx_golem_crack:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 4
+  effects:
+    sparks:
+      position: target
+      effect: particles
+      particle-name: crit
+      count: 20
+      speed: 0.4
+      horiz-spread: 0.4
+      vert-spread: 0.6
+      y-offset: 1.5
+    crack:
+      position: target
+      effect: sound
+      sound: block.anvil.land
+      volume: 0.6
+      pitch: 1.8
+
+# ---------------------------------------------------------------------------
+# ModelBuffSpell: the model stays as long as the buff (duration, toggle, cancel-on-*)
+# ---------------------------------------------------------------------------
+
+bm_stone_disguise:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelBuffSpell"
+  duration: 20
+  toggle: true
+  cancel-on-death: true
+  model: golem
+  animation: roar
+  tint: "b0b8c0"
+  str-fade: "<gray>Your stone disguise falls apart."
+  effects:
+    dust:
+      position: caster
+      effect: particles
+      particle-name: cloud
+      count: 20
+      speed: 0.05
+      horiz-spread: 0.6
+      vert-spread: 0.4
+    end:
+      position: disabled
+      effect: sound
+      sound: block.stone.break

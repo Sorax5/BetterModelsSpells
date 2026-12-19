@@ -1,0 +1,29 @@
+[versions]
+paper-api = "26.3.build.+"
+minecraft = "26.3"
+bettermodel = "3.8.0"
+magicspells = "247ff30ed5"
+
+bettermodel-modrinth = "50Z2mzEV"
+roseresourcepack-modrinth = "ZQ7znN7c"
+magicspells-modrinth = "6X6kl4cB"
+
+run-task = "3.1.0"
+resource-factory = "1.4.0"
+junit = "5.13.4"
+mockito = "5.20.0"
+
+[libraries]
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+bettermodel-api = { module = "io.github.toxicity188:bettermodel-bukkit-api", version.ref = "bettermodel" }
+magicspells = { module = "com.github.TheComputerGeek2.MagicSpells:core", version.ref = "magicspells" }
+magicspells-bundled = { module = "maven.modrinth:magicspells", version.ref = "magicspells-modrinth" }
+
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+
+[plugins]
+run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-task" }
+resource-factory-bukkit = { id = "xyz.jpenilla.resource-factory-bukkit-convention", version.ref = "resource-factory" }

@@ -1,0 +1,175 @@
+# BetterModelsSpells feature examples (models: golem, fireball, glacier, ice_spike; see spells-bettermodel.yml).
+#
+# Cast them with /c <spell>. Everything here is self-contained: bmf_golem_on puts the golem model on you first
+# (F5 to see it), the other spells then act on that model.
+#
+#   bmf_golem_on         wear the golem model (ModelSpell, 40 s)
+#   bmf_golem_roar       ModelAnimateSpell: play "roar" once on the model you wear
+#   bmf_golem_walk       ModelAnimateSpell: loop "walk" at double speed
+#   bmf_golem_stop       ModelAnimateSpell: stop the "walk" loop
+#   bmf_golem_glow       ModelLookSpell: glowing, blue tint, head hidden... for 5 s, then back to normal
+#   bmf_head_flame       effect `bone`: a fireball model follows the golem's head bone
+#   bmf_head_flame_once  effect `bone` + follow: false: dropped where the head is at cast time
+#   bmf_grow_glacier     effect scale growth: a glacier grows from 20% to 150% in 1 s
+#   bmf_private_spike    effect visible-to: only the caster sees the ice spike
+#   bmf_roar_if_golem    conditions: modelanimation / hasbone
+#
+# Admin command (permission bettermodelsspells.admin, default op):
+#   /bms list                    trackers created by this plugin (model, entity, world, position)
+#   /bms clear [radius]          close them all, or those within <radius> blocks of you
+#   /bms test <model> [anim]     show a model at your feet (removed at the end of the animation, or after 100 ticks)
+#   /bms version                 plugin, BetterModel and MagicSpells versions
+#
+# Every numeric / boolean / text key of the effect and spells below is a MagicSpells config value: it accepts
+# %var:name%, %arg:1%, %papi:...% placeholders and expressions, resolved on each cast.
+# Constant model / animation / bone names are checked once BetterModel has loaded its models:
+# an unknown one logs a WARNING on the plugin logger instead of failing silently at cast time.
+
+# --- ModelSpell: wear the golem (helper for the other examples) ---------------------------------------------------
+
+bmf_golem_on:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  can-target: self
+  model: golem
+  animation: spawn
+  duration: 800        # ticks, then the model is removed
+  cooldown: 1
+
+# --- A1 ModelAnimateSpell ----------------------------------------------------------------------------------------
+# Keys: animation (required), model (filter, default: every model on the target), speed (1), loop (false),
+# stop (false: stop that animation). Fails the cast when the target wears no matching model.
+
+bmf_golem_roar:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelAnimateSpell"
+  can-target: self
+  model: golem
+  animation: roar
+  cooldown: 2     # fails (no target) if you do not wear the golem: cast bmf_golem_on first
+
+bmf_golem_walk:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelAnimateSpell"
+  can-target: self
+  model: golem
+  animation: walk
+  loop: true
+  speed: 2
+
+bmf_golem_stop:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelAnimateSpell"
+  can-target: self
+  model: golem
+  animation: walk
+  stop: true
+
+# --- A3 ModelLookSpell -------------------------------------------------------------------------------------------
+# Keys: tint, glow, glow-color, brightness, enchant, hide-bones (same as the bettermodel effect), model (filter),
+# duration (ticks, 0 = permanent). After the duration: previous tint, glow off, enchant off, bones shown again.
+# A brightness override cannot be cleared through BetterModel's API and stays.
+
+bmf_golem_glow:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelLookSpell"
+  can-target: self
+  model: golem
+  tint: "7fb2ff"
+  glow: true
+  glow-color: "2bb3b0"
+  enchant: true
+  hide-bones: [head]
+  duration: 100
+  cooldown: 6
+
+# --- A2 effect `bone` ----------------------------------------------------------------------------------------------
+# bone: name of a bone of a model the entity already wears (with or without its prefix: h_head / head),
+# bone-model: only look in that model (default: every model on the entity).
+# The effect is placed at the bone's world position; it is tracked every tick, unless follow: false (position at
+# cast time). `bone` always uses the display route (attach is ignored): an attached model rides the entity itself.
+# An unknown bone falls back to the entity position and logs one error.
+
+bmf_head_flame:
+  spell-class: ".instant.DummySpell"
+  cooldown: 1
+  effects:
+    flame:
+      position: caster
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      scale: 0.5
+      bone: h_head
+      bone-model: golem
+      height-offset: 0.6
+      duration: 100
+
+bmf_head_flame_once:
+  spell-class: ".instant.DummySpell"
+  cooldown: 1
+  effects:
+    flame:
+      position: caster
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      scale: 0.5
+      bone: head
+      height-offset: 0.6    # the bone position is the bone's pivot, inside the head mesh: lift the flame out of it
+      follow: false
+      duration: 60
+
+# --- A4 effect scale growth ---------------------------------------------------------------------------------------
+# scale-from / scale-to / scale-time (ticks): the scale moves linearly each tick, then stays at scale-to.
+# Only one of scale-from / scale-to: the other one is `scale`. Without them (or scale-time 0) `scale` is constant.
+# Without an `animation`, an empty looping animation (bms_scale_driver) runs during the growth so BetterModel resends
+# the model transformation each tick; it is stopped right after the last step.
+
+bmf_grow_glacier:
+  spell-class: ".instant.DummySpell"
+  cooldown: 3
+  effects:
+    glacier:
+      position: caster
+      effect: bettermodel
+      model: glacier
+      follow: false
+      forward-offset: 3
+      scale-from: 0.2
+      scale-to: 1.5
+      scale-time: 20
+      duration: 160
+
+# --- A5 effect visible-to -----------------------------------------------------------------------------------------
+# visible-to: all (default) | caster | target. Only that entity gets the model sent: other players do not see it.
+
+bmf_private_spike:
+  spell-class: ".instant.DummySpell"
+  cooldown: 2
+  effects:
+    spike:
+      position: caster
+      effect: bettermodel
+      model: ice_spike
+      follow: false
+      forward-offset: 2
+      visible-to: caster
+      duration: 100
+
+# --- B2 conditions ------------------------------------------------------------------------------------------------
+# modelanimation <model>:<animation>   the entity's model is playing that animation right now
+# hasbone <model>:<bone>               the entity's model has that bone (prefix optional)
+# Both are case-insensitive, like hasmodel.
+
+bmf_roar_if_golem:
+  spell-class: ".instant.DummySpell"
+  cooldown: 2
+  modifiers:
+    - hasmodel golem required
+    - hasbone golem:head required
+    - modelanimation golem:roar denied
+  str-modifier-failed: "<red>Wear the golem first, and wait for its roar to finish."
+  effects:
+    ok:
+      position: caster
+      effect: title
+      title: "<gold>Golem ready"
+      subtitle: "<gray>head bone found, not roaring"

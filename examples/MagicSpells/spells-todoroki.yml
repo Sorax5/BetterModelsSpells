@@ -1,0 +1,1233 @@
+# Half-Cold Half-Hot: ice/fire quirk spells inspired by Shoto Todoroki (My Hero Academia).
+# Models: plugins/BetterModel/models/
+#   ice_spike, glacier, ice_shatter, icicle        (ice)
+#   fire_wall, fire_jet, flame_burst, heatwave     (fire)
+#
+# /c hc_kit gives both hands. Right hand = ice, left hand = fire, like Todoroki:
+#
+#   hc_ice (prismarine shard)      right click         left click
+#     standing                     hc_ice_wave         hc_icicle_volley
+#     sneaking                     hc_glacier          hc_ice_slide
+#
+#   hc_fire (blaze rod)            right click         left click
+#     standing                     hc_flame_wall       hc_phosphor
+#     sneaking                     hc_jet_burn         hc_flashfreeze
+#
+# Spells starting with fx_ are sub-spells (helper-spell): don't cast them directly.
+# Every cast layers a BetterModel model with vanilla particles and sounds; `position: cooldown`
+# effects tell the player when a move is still recharging.
+
+magic-items:
+  hc_ice:
+    type: prismarine_shard
+    name: "<gradient:#ffffff:#4fa9d6><bold>Half-Cold</bold></gradient> <gray>(right side)"
+    fake-glint: true
+    lore:
+      - "<aqua>Right click: <white>ice wave <dark_gray>· sneak: <white>glacier"
+      - "<aqua>Left click: <white>icicle volley <dark_gray>· sneak: <white>ice slide"
+  hc_fire:
+    type: blaze_rod
+    name: "<gradient:#ffb02e:#d9361a><bold>Half-Hot</bold></gradient> <gray>(left side)"
+    fake-glint: true
+    lore:
+      - "<gold>Right click: <white>wall of flames <dark_gray>· sneak: <white>jet burn"
+      - "<gold>Left click: <white>phosphor <dark_gray>· sneak: <white>flashfreeze heatwave"
+
+hc_kit:
+  spell-class: ".instant.ConjureSpell"
+  add-to-inventory: true
+  items:
+    - hc_ice 1
+    - hc_fire 1
+  str-cast-self: "<white>Quirk awakened: <aqua>Half-Cold</aqua> <gold>Half-Hot</gold>."
+
+# Shared effect snippets (YAML anchors, merged with <<: *name).
+fx_anchors:
+  spell-class: ".instant.DummySpell"
+  helper-spell: true
+  effects:
+    cooldown_ice: &cd_ice
+      position: cooldown
+      effect: actionbartext
+      message: "<aqua>❄ <gray>Still recharging..."
+    cooldown_fire: &cd_fire
+      position: cooldown
+      effect: actionbartext
+      message: "<gold>🔥 <gray>Still recharging..."
+    ice_chunks: &ice_chunks
+      position: caster
+      effect: particles
+      particle-name: block
+      material: packed_ice
+      count: 25
+      speed: 0.15
+      horiz-spread: 0.6
+      vert-spread: 0.3
+    frost_dust: &frost_dust
+      position: caster
+      effect: particles
+      particle-name: dust
+      color: "bfeefb"
+      size: 2
+      count: 15
+      horiz-spread: 0.8
+      vert-spread: 0.4
+    fire_puff: &fire_puff
+      position: caster
+      effect: particles
+      particle-name: flame
+      count: 30
+      speed: 0.08
+      horiz-spread: 0.6
+      vert-spread: 0.4
+    smoke_puff: &smoke_puff
+      position: caster
+      effect: particles
+      particle-name: large_smoke
+      count: 12
+      speed: 0.04
+      horiz-spread: 0.8
+      vert-spread: 0.5
+
+# ===========================================================================
+# ICE (hc_ice)
+# ===========================================================================
+
+# Ice wave: an invisible projectile hugs the ground and raises ice_spike models every 2 ticks.
+# It passes through mobs, freezing and damaging each one it touches.
+hc_ice_wave:
+  spell-class: ".instant.ParticleProjectileSpell"
+  right-click-cast-item: hc_ice
+  cooldown: 1.5
+  modifiers:
+    - sneaking castinstead hc_glacier
+  hug-surface: true
+  height-from-surface: 0.2
+  projectile-velocity: 18
+  max-distance: 22
+  tick-interval: 1
+  hit-radius: 1.2
+  stop-on-hit-entity: false
+  hit-air-during: true
+  spell-interval: 2
+  spell-on-tick: fx_ice_trail
+  spell-on-hit-entity: fx_ice_hit
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: stomp
+    stomp_model:
+      position: caster
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 0.7
+    stomp_chunks: *ice_chunks
+    stomp_dust: *frost_dust
+    stomp:
+      position: caster
+      effect: sound
+      sound: block.glass.break
+      pitch: 0.6
+    chill:
+      position: caster
+      effect: sound
+      sound: entity.player.hurt_freeze
+    frost:
+      position: special
+      effect: particles
+      particle-name: snowflake
+      count: 4
+      speed: 0.03
+      horiz-spread: 0.5
+      vert-spread: 0.2
+    frost_mist:
+      position: special
+      effect: particles
+      particle-name: dust
+      color: "e4f9ff"
+      size: 2
+      count: 3
+      horiz-spread: 0.6
+      vert-spread: 0.3
+    cd: *cd_ice
+
+fx_ice_trail:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 1.5
+  vertical-radius: 1.5
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_ice_root
+  effects:
+    spike:
+      position: special
+      effect: bettermodel
+      model: ice_spike
+      brightness: 12
+      animation: life   # 2.5 s: bursts up, holds, cracks and sinks, then the model is removed
+    chunks:
+      position: special
+      effect: particles
+      particle-name: block
+      material: packed_ice
+      count: 8
+      speed: 0.1
+      horiz-spread: 0.4
+      vert-spread: 0.2
+    crack:
+      position: special
+      effect: sound
+      sound: block.amethyst_block.break
+      volume: 0.35
+      pitch: 1.4
+
+fx_ice_hit:
+  spell-class: ".TargetedMultiSpell"
+  helper-spell: true
+  stop-on-fail: false
+  spells:
+    - fx_ice_damage
+    - fx_ice_root
+  effects:
+    shatter:
+      position: target
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+    crit:
+      position: target
+      effect: particles
+      particle-name: crit
+      count: 12
+      speed: 0.3
+      vert-spread: 0.6
+    break:
+      position: target
+      effect: sound
+      sound: block.glass.break
+      pitch: 1.2
+
+fx_ice_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 6
+
+fx_ice_root:
+  spell-class: ".targeted.PotionEffectSpell"
+  helper-spell: true
+  targeted: true
+  type: slowness
+  duration: 50
+  strength: 2
+  effects:
+    flakes:
+      position: target
+      effect: particles
+      particle-name: snowflake
+      count: 10
+      speed: 0.02
+      horiz-spread: 0.4
+      vert-spread: 0.8
+    frost:
+      position: target
+      effect: particles
+      particle-name: block
+      material: ice
+      count: 6
+      speed: 0.1
+      horiz-spread: 0.3
+      vert-spread: 0.6
+
+# Icicle volley: three spinning icicle models fly out in a fan, 3 ticks apart.
+# Each one shatters on what it hits (mob or ground).
+hc_icicle_volley:
+  spell-class: ".MultiSpell"
+  left-click-cast-item: hc_ice
+  cooldown: 2.5
+  modifiers:
+    - sneaking castinstead hc_ice_slide
+  spells:
+    - fx_icicle_mid
+    - DELAY 3
+    - fx_icicle_left
+    - DELAY 3
+    - fx_icicle_right
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: ice_thrust
+    charge: *frost_dust
+    cd: *cd_ice
+
+fx_icicle_mid: &icicle
+  spell-class: ".instant.ParticleProjectileSpell"
+  helper-spell: true
+  relative-offset: "1,1.3,0"
+  projectile-velocity: 30
+  projectile-gravity: 2
+  max-distance: 28
+  tick-interval: 1
+  hit-radius: 0.8
+  vertical-hit-radius: 0.8
+  stop-on-hit-entity: true
+  hit-ground: true
+  spell-on-hit-entity: fx_icicle_hit
+  spell-on-hit-ground: fx_icicle_shatter
+  effects:
+    icicle:
+      position: projectile
+      effect: bettermodel
+      model: icicle
+      glow: true
+      glow-color: "9fe8ff"
+      brightness: 15
+      animation: spin
+      loop: true
+    trail:
+      position: special
+      effect: particles
+      particle-name: snowflake
+      count: 2
+      speed: 0.01
+      horiz-spread: 0.1
+      vert-spread: 0.1
+    glint:
+      position: special
+      effect: particles
+      particle-name: end_rod
+      count: 1
+      speed: 0
+      horiz-spread: 0.05
+      vert-spread: 0.05
+    throw:
+      position: caster
+      effect: sound
+      sound: entity.snowball.throw
+      pitch: 0.7
+    whoosh:
+      position: caster
+      effect: sound
+      sound: block.amethyst_block.resonate
+      pitch: 1.6
+    chunks:
+      <<: *ice_chunks
+      count: 8
+      height-offset: 1.3
+
+fx_icicle_left:
+  <<: *icicle
+  horizontal-rotation: -7
+
+fx_icicle_right:
+  <<: *icicle
+  horizontal-rotation: 7
+
+fx_icicle_hit:
+  spell-class: ".TargetedMultiSpell"
+  helper-spell: true
+  stop-on-fail: false
+  spells:
+    - fx_icicle_damage
+    - fx_ice_root
+  effects:
+    shatter:
+      position: target
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 0.6
+    break:
+      position: target
+      effect: sound
+      sound: block.glass.break
+      pitch: 1.5
+
+fx_icicle_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 4
+
+fx_icicle_shatter:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 1.5
+  vertical-radius: 1.5
+  fail-if-no-targets: false
+  spells:
+    - fx_ice_root
+  effects:
+    shatter:
+      position: special
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 0.6
+    chunks:
+      position: special
+      effect: particles
+      particle-name: block
+      material: packed_ice
+      count: 15
+      speed: 0.15
+      horiz-spread: 0.3
+      vert-spread: 0.3
+    break:
+      position: special
+      effect: sound
+      sound: block.glass.break
+      volume: 0.6
+      pitch: 1.5
+
+# Heaven-Piercing Ice Wall: a glacier fan bursts in front of you, real ice blocks hold the line
+# for 5.5 s, and everything in the cone is encased (damage + near-total slowness).
+hc_glacier:
+  spell-class: ".MultiSpell"
+  cooldown: 8
+  spells:
+    - fx_glacier_wall
+    - fx_glacier_trap
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: slam
+    glacier:
+      position: caster
+      effect: bettermodel
+      model: glacier
+      brightness: 12
+      animation: rise   # 6 s: staggered burst, hold, shatter
+      scale: 1.3
+      forward-offset: 3
+    impact:
+      position: caster
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 1.6
+      forward-offset: 2
+    chunks:
+      <<: *ice_chunks
+      count: 80
+      speed: 0.35
+      forward-offset: 3
+      horiz-spread: 2.5
+      vert-spread: 1.2
+    cold_cloud:
+      position: caster
+      effect: particles
+      particle-name: cloud
+      count: 40
+      speed: 0.08
+      forward-offset: 3
+      horiz-spread: 2.5
+      vert-spread: 0.6
+    snow_burst:
+      position: caster
+      effect: particles
+      particle-name: snowflake
+      count: 60
+      speed: 0.15
+      forward-offset: 4
+      horiz-spread: 3
+      vert-spread: 2
+    shards_fall:
+      <<: *ice_chunks
+      count: 60
+      forward-offset: 4
+      horiz-spread: 3
+      vert-spread: 1.5
+      delay: 105
+    name:
+      position: caster
+      effect: actionbartext
+      message: "<aqua><bold>❄ Heaven-Piercing Ice Wall"
+    burst:
+      position: caster
+      effect: sound
+      sound: block.glass.break
+      pitch: 0.5
+    rumble:
+      position: caster
+      effect: sound
+      sound: entity.warden.sonic_boom
+      volume: 0.35
+      pitch: 1.8
+    freeze:
+      position: caster
+      effect: sound
+      sound: entity.player.hurt_freeze
+      pitch: 0.7
+    collapse:
+      position: caster
+      effect: sound
+      sound: block.glass.break
+      pitch: 0.7
+      delay: 105
+    cd: *cd_ice
+
+fx_glacier_wall:
+  spell-class: ".instant.WallSpell"
+  helper-spell: true
+  range: 4
+  wall-types:
+    - ice
+  wall-width: 7
+  wall-height: 4
+  wall-depth: 1
+  wall-duration: 110
+  always-on-ground: true
+  prevent-drops: true
+  prevent-breaking: true
+  str-no-target: ""
+
+fx_glacier_trap:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 9
+  vertical-radius: 4
+  cone: 55
+  fail-if-no-targets: false
+  spells:
+    - fx_glacier_damage
+    - fx_glacier_encase
+
+fx_glacier_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 10
+
+fx_glacier_encase:
+  spell-class: ".targeted.PotionEffectSpell"
+  helper-spell: true
+  targeted: true
+  type: slowness
+  duration: 100
+  strength: 6
+  effects:
+    shell:
+      position: target
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 0.9
+    flakes:
+      position: target
+      effect: particles
+      particle-name: snowflake
+      count: 25
+      speed: 0.03
+      horiz-spread: 0.5
+      vert-spread: 1
+    ice:
+      position: target
+      effect: particles
+      particle-name: block
+      material: blue_ice
+      count: 20
+      speed: 0.1
+      horiz-spread: 0.4
+      vert-spread: 0.9
+
+# Ice slide: ramp of ice under your feet, a low leap forward over a frost path, and a freezing
+# landing (shards + slowness around you).
+hc_ice_slide:
+  spell-class: ".MultiSpell"
+  cooldown: 5
+  spells:
+    - fx_slide_leap
+    - fx_slide_path
+  effects:
+    ramp:
+      position: caster
+      effect: bettermodel
+      model: ice_spike
+      brightness: 12
+      animation: life
+      scale: 1.4
+      forward-offset: -0.5
+    chunks: *ice_chunks
+    dust: *frost_dust
+    launch:
+      position: caster
+      effect: sound
+      sound: block.glass.break
+      pitch: 1.4
+    swoosh:
+      position: caster
+      effect: sound
+      sound: entity.breeze.wind_burst
+      pitch: 1.2
+    cd: *cd_ice
+
+fx_slide_leap:
+  spell-class: ".instant.LeapSpell"
+  helper-spell: true
+  forward-velocity: 30
+  upward-velocity: 6
+  cancel-damage: true
+  land-spell: fx_slide_land
+  effects:
+    # LeapSpell plays `target` effects at the caster when they land.
+    land_model:
+      position: target
+      effect: bettermodel
+      model: ice_shatter
+      brightness: 12
+      animation: play
+      scale: 1.2
+    land_chunks:
+      <<: *ice_chunks
+      position: target
+      count: 40
+    land_nova:
+      position: target
+      effect: nova
+      type: snow
+      radius: 3
+      circle-shape: true
+      expand-interval: 2
+      range: 24
+    land_sound:
+      position: target
+      effect: sound
+      sound: block.glass.break
+      pitch: 0.8
+
+# Frost path drawn on the ground ahead of the slide (visual only).
+fx_slide_path:
+  spell-class: ".instant.ParticleProjectileSpell"
+  helper-spell: true
+  hug-surface: true
+  height-from-surface: 0.1
+  projectile-velocity: 20
+  max-distance: 9
+  tick-interval: 1
+  hit-ground: false
+  stop-on-hit-ground: false
+  stop-on-hit-entity: false
+  effects:
+    path_ice:
+      position: special
+      effect: particles
+      particle-name: block
+      material: packed_ice
+      count: 6
+      speed: 0.05
+      horiz-spread: 0.5
+      vert-spread: 0.05
+    path_snow:
+      position: special
+      effect: particles
+      particle-name: snowflake
+      count: 3
+      speed: 0.02
+      horiz-spread: 0.5
+      vert-spread: 0.1
+
+fx_slide_land:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 3
+  vertical-radius: 2
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_ice_root
+
+# ===========================================================================
+# FIRE (hc_fire)
+# ===========================================================================
+
+# Wall of Flames: two staggered rows of flame curtains in front of you; everything in the cone
+# burns and is pushed back.
+hc_flame_wall:
+  spell-class: ".targeted.AreaEffectSpell"
+  right-click-cast-item: hc_fire
+  cooldown: 2
+  modifiers:
+    - sneaking castinstead hc_jet_burn
+  horizontal-radius: 6
+  vertical-radius: 3
+  cone: 45
+  fail-if-no-targets: false
+  spells:
+    - fx_flame_burn
+    - fx_flame_toss
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: fire_sweep
+    wall_c: &wall
+      position: caster
+      effect: bettermodel
+      model: fire_wall
+      brightness: 15
+      animation: life   # 3 s: rises, flickers, dies down
+      forward-offset: 2.5
+    wall_l:
+      <<: *wall
+      z-offset: -1.6
+      forward-offset: 2.2
+    wall_r:
+      <<: *wall
+      z-offset: 1.6
+      forward-offset: 2.2
+    back_c:
+      <<: *wall
+      forward-offset: 4.5
+      scale: 1.2
+      delay: 3
+    back_l:
+      <<: *wall
+      z-offset: -2
+      forward-offset: 4.2
+      scale: 1.2
+      delay: 4
+    back_r:
+      <<: *wall
+      z-offset: 2
+      forward-offset: 4.2
+      scale: 1.2
+      delay: 4
+    flames:
+      <<: *fire_puff
+      count: 60
+      speed: 0.12
+      forward-offset: 3
+      horiz-spread: 2.2
+      vert-spread: 0.8
+    lava:
+      position: caster
+      effect: particles
+      particle-name: lava
+      count: 15
+      forward-offset: 3
+      horiz-spread: 2
+      vert-spread: 0.3
+    smoke:
+      <<: *smoke_puff
+      forward-offset: 3.5
+      horiz-spread: 2
+      vert-spread: 1.2
+      delay: 30
+    embers:
+      position: caster
+      effect: particles
+      particle-name: small_flame
+      count: 25
+      speed: 0.05
+      forward-offset: 3.5
+      height-offset: 1.5
+      horiz-spread: 2
+      vert-spread: 1
+      delay: 15
+    roar:
+      position: caster
+      effect: sound
+      sound: item.firecharge.use
+    blaze:
+      position: caster
+      effect: sound
+      sound: entity.blaze.shoot
+      pitch: 0.7
+    crackle:
+      position: caster
+      effect: sound
+      sound: block.fire.ambient
+      volume: 1.5
+      delay: 10
+    cd: *cd_fire
+
+fx_flame_burn:
+  spell-class: ".targeted.CombustSpell"
+  helper-spell: true
+  fire-ticks: 80
+  effects:
+    burn:
+      position: target
+      effect: particles
+      particle-name: flame
+      count: 15
+      speed: 0.05
+      horiz-spread: 0.3
+      vert-spread: 0.7
+
+fx_flame_toss:
+  spell-class: ".targeted.ForcetossSpell"
+  helper-spell: true
+  damage: 5
+  vertical-force: 4
+  horizontal-force: 10
+
+# Flashfire Fist: Phosphor. Horizontal flame jet (fire_jet model at your hand); the beam burns
+# every mob in line and explodes where it meets a wall.
+hc_phosphor:
+  spell-class: ".instant.BeamSpell"
+  left-click-cast-item: hc_fire
+  cooldown: 3
+  modifiers:
+    - sneaking castinstead hc_flashfreeze
+  y-offset: 1.3
+  change-pitch: false   # stays horizontal, like the fire_jet model
+  max-distance: 22
+  interval: 0.5
+  hit-radius: 1.2
+  vertical-hit-radius: 1.2
+  stop-on-hit-entity: false
+  stop-on-hit-ground: true
+  spell: fx_phosphor_hit
+  spell-on-hit-ground: fx_phosphor_blast
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: fire_sweep
+    jet:
+      position: caster
+      effect: bettermodel
+      model: fire_jet
+      brightness: 15
+      animation: play   # 0.9 s: jet extends, flame rings travel, dies out
+      scale: 1.5
+      height-offset: 0.6
+      forward-offset: 0.6
+    muzzle:
+      <<: *fire_puff
+      forward-offset: 1
+      height-offset: 1.3
+      horiz-spread: 0.3
+      vert-spread: 0.3
+    beam_flame:
+      position: special
+      effect: particles
+      particle-name: flame
+      count: 3
+      speed: 0.03
+      horiz-spread: 0.25
+      vert-spread: 0.25
+    beam_heat:
+      position: special
+      effect: particles
+      particle-name: dust
+      color: "ffa62b"
+      size: 2
+      count: 1
+      horiz-spread: 0.15
+      vert-spread: 0.15
+    beam_end:
+      position: delayed
+      effect: particles
+      particle-name: large_smoke
+      count: 10
+      speed: 0.05
+      horiz-spread: 0.4
+      vert-spread: 0.4
+    wall_hit:
+      position: disabled
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 0.8
+    roar:
+      position: caster
+      effect: sound
+      sound: entity.blaze.shoot
+      pitch: 0.8
+    whoosh:
+      position: caster
+      effect: sound
+      sound: item.firecharge.use
+      pitch: 1.3
+    cd: *cd_fire
+
+fx_phosphor_hit:
+  spell-class: ".TargetedMultiSpell"
+  helper-spell: true
+  stop-on-fail: false
+  spells:
+    - fx_phosphor_damage
+    - fx_flame_burn
+  effects:
+    burst:
+      position: target
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 0.6
+    sizzle:
+      position: target
+      effect: sound
+      sound: entity.generic.burn
+      pitch: 1.2
+
+fx_phosphor_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 7
+
+fx_phosphor_blast:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 2.5
+  vertical-radius: 2
+  fail-if-no-targets: false
+  spells:
+    - fx_flame_burn
+  effects:
+    boom:
+      position: special
+      effect: particles
+      particle-name: explosion
+      count: 2
+      horiz-spread: 0.5
+    sound:
+      position: special
+      effect: sound
+      sound: entity.generic.explode
+      volume: 0.6
+      pitch: 1.5
+
+# Flashfire Fist: Jet Burn. Fire blasts out behind you and launches you forward; you land in an
+# explosion that burns and knocks back everything around.
+hc_jet_burn:
+  spell-class: ".MultiSpell"
+  cooldown: 6
+  spells:
+    - fx_jet_leap
+    - fx_jet_scorch
+  effects:
+    exhaust:
+      position: caster
+      effect: bettermodel
+      model: fire_jet
+      brightness: 15
+      animation: play
+      yaw: "~180"        # points the jet behind you
+      scale: 1.2
+      height-offset: 0.3
+    blast:
+      position: caster
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 0.7
+      forward-offset: -1
+    flames:
+      <<: *fire_puff
+      count: 50
+      speed: 0.2
+    lava:
+      position: caster
+      effect: particles
+      particle-name: lava
+      count: 12
+      horiz-spread: 0.6
+    kaboom:
+      position: caster
+      effect: particles
+      particle-name: explosion
+      count: 1
+    launch:
+      position: caster
+      effect: sound
+      sound: entity.firework_rocket.launch
+      pitch: 0.6
+    roar:
+      position: caster
+      effect: sound
+      sound: entity.blaze.shoot
+      pitch: 0.6
+    cd: *cd_fire
+
+fx_jet_leap:
+  spell-class: ".instant.LeapSpell"
+  helper-spell: true
+  forward-velocity: 42
+  upward-velocity: 9
+  cancel-damage: true
+  land-spell: fx_jet_land
+  effects:
+    land_model:
+      position: target
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 1.4
+    land_nova:
+      position: target
+      effect: nova
+      type: fire
+      radius: 3
+      circle-shape: true
+      expand-interval: 2
+      range: 24
+    land_flames:
+      <<: *fire_puff
+      position: target
+      count: 80
+      speed: 0.25
+      horiz-spread: 1.5
+    land_boom:
+      position: target
+      effect: particles
+      particle-name: explosion
+      count: 3
+      horiz-spread: 1
+    land_smoke:
+      <<: *smoke_puff
+      position: target
+      count: 25
+    land_sound:
+      position: target
+      effect: sound
+      sound: entity.generic.explode
+      pitch: 1.3
+
+# Scorched streak along the dash (visual only).
+fx_jet_scorch:
+  spell-class: ".instant.ParticleProjectileSpell"
+  helper-spell: true
+  hug-surface: true
+  height-from-surface: 0.1
+  projectile-velocity: 24
+  max-distance: 11
+  tick-interval: 1
+  hit-ground: false
+  stop-on-hit-ground: false
+  stop-on-hit-entity: false
+  effects:
+    streak:
+      position: special
+      effect: particles
+      particle-name: flame
+      count: 5
+      speed: 0.03
+      horiz-spread: 0.4
+      vert-spread: 0.05
+    soot:
+      position: special
+      effect: particles
+      particle-name: smoke
+      count: 3
+      speed: 0.02
+      horiz-spread: 0.4
+      vert-spread: 0.1
+
+fx_jet_land:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 3.5
+  vertical-radius: 2
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_flame_burn
+    - fx_jet_toss
+
+fx_jet_toss:
+  spell-class: ".targeted.ForcetossSpell"
+  helper-spell: true
+  damage: 6
+  vertical-force: 6
+  horizontal-force: 12
+
+# Flashfreeze Heatwave: chill the air (frost ring + snow + slowness), then superheat it
+# 16 ticks later. The heatwave model's own timeline matches: frost 0-0.8 s, blast at 0.8 s.
+hc_flashfreeze:
+  spell-class: ".MultiSpell"
+  cooldown: 10
+  spells:
+    - fx_chill
+    - DELAY 16
+    - fx_heatburst
+  effects:
+    pose:
+      position: caster
+      effect: playeranimation
+      model: caster
+      animation: slam
+    wave:
+      position: caster
+      effect: bettermodel
+      model: heatwave
+      brightness: 15
+      animation: play
+      scale: 2.5
+    blast_n: &blast
+      position: caster
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 1.3
+      forward-offset: 4
+      delay: 17
+    blast_s:
+      <<: *blast
+      forward-offset: -4
+      delay: 18
+    blast_e:
+      <<: *blast
+      forward-offset: 0
+      z-offset: 4
+      delay: 19
+    blast_w:
+      <<: *blast
+      forward-offset: 0
+      z-offset: -4
+      delay: 20
+    snow_nova:
+      position: caster
+      effect: nova
+      type: snow
+      radius: 6
+      circle-shape: true
+      expand-interval: 2
+      range: 32
+    fire_nova:
+      position: caster
+      effect: nova
+      type: fire
+      radius: 7
+      start-radius: 1
+      circle-shape: true
+      expand-interval: 1
+      range: 32
+      delay: 16
+    chill_cloud:
+      position: caster
+      effect: particles
+      particle-name: cloud
+      count: 60
+      speed: 0.05
+      horiz-spread: 4
+      vert-spread: 0.5
+    blast_flames:
+      <<: *fire_puff
+      count: 200
+      speed: 0.45
+      horiz-spread: 1.5
+      vert-spread: 0.6
+      delay: 16
+    blast_boom:
+      position: caster
+      effect: particles
+      particle-name: explosion
+      count: 8
+      horiz-spread: 3
+      vert-spread: 0.6
+      delay: 16
+    blast_lava:
+      position: caster
+      effect: particles
+      particle-name: lava
+      count: 40
+      horiz-spread: 3
+      delay: 16
+    blast_smoke:
+      <<: *smoke_puff
+      count: 60
+      speed: 0.08
+      horiz-spread: 4
+      vert-spread: 1.2
+      delay: 26
+    name:
+      position: caster
+      effect: actionbartext
+      message: "<aqua><bold>Flashfreeze</bold></aqua> <gold><bold>Heatwave"
+    chill:
+      position: caster
+      effect: sound
+      sound: entity.player.hurt_freeze
+      pitch: 0.6
+    crack:
+      position: caster
+      effect: sound
+      sound: block.glass.break
+      pitch: 0.5
+      delay: 14
+    blast:
+      position: caster
+      effect: sound
+      sound: entity.generic.explode
+      delay: 16
+    boom:
+      position: caster
+      effect: sound
+      sound: entity.warden.sonic_boom
+      volume: 0.5
+      pitch: 1.4
+      delay: 16
+    cd: *cd_fire
+
+fx_chill:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 7
+  vertical-radius: 3
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_ice_root
+  effects:
+    mist:
+      position: special
+      effect: particles
+      particle-name: snowflake
+      count: 80
+      speed: 0.05
+      horiz-spread: 3
+      vert-spread: 1
+
+fx_heatburst:
+  spell-class: ".targeted.AreaEffectSpell"
+  helper-spell: true
+  horizontal-radius: 8
+  vertical-radius: 4
+  circle-shape: true
+  fail-if-no-targets: false
+  spells:
+    - fx_heat_damage
+    - fx_flame_burn
+    - fx_heat_toss
+
+fx_heat_damage:
+  spell-class: ".targeted.DamageSpell"
+  helper-spell: true
+  damage: 12
+  effects:
+    burst:
+      position: target
+      effect: bettermodel
+      model: flame_burst
+      brightness: 15
+      animation: play
+      scale: 0.6
+
+fx_heat_toss:
+  spell-class: ".targeted.ForcetossSpell"
+  helper-spell: true
+  vertical-force: 8
+  horizontal-force: 18

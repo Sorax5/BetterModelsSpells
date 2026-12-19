@@ -1,0 +1,51 @@
+lang: "en"
+loadDefaultFiles: false
+checkUpdate: false
+
+host:
+  bind:
+    address: "0.0.0.0"
+    port: 8085
+  public:
+    scheme: "http"
+    host: "127.0.0.1"
+    port: 8085
+  readTimeoutMs: 15000
+  maxRequestLineLength: 2048
+  maxActiveConnections: 128
+  logNotFoundRequests: false
+  logClientDisconnects: false
+  allowOnlyOnlinePlayerIps: false
+  requireTokens: false
+  tokenTtlSeconds: 300
+  api:
+    enabled: false
+    path: "/api/pack-link"
+    allowedIps:
+      - "127.0.0.1"
+
+# The list of resource packs that players will join with.
+joinPacks:
+  - main
+
+resetPackOnLeave: false
+
+# List of resourcepacks
+packs:
+  main:
+    enableHash: true
+    protect: false
+    prompt: "Téléchargement automatique du resource pack BetterModel..."
+    required: false
+    replaceDuplicate: false
+    connectedPacks:
+      BetterModel:
+        path: "BetterModel/build.zip"
+        absolutePath: false
+        skipFiles: []
+
+ignoreFiles:
+  - "zip"
+  - "txt"
+  - "yml"
+  - "json1"

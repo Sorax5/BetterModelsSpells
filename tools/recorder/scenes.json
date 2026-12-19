@@ -1,0 +1,870 @@
+{
+  "scenes": [
+    {
+      "id": "fireball",
+      "title": "bm_fireball: bettermodel effect on a projectile + impact model",
+      "gif": "wiki/gifs/fireball.gif",
+      "stage": {
+        "target_distance": 9,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "setup": [],
+      "pre_roll": 0.8,
+      "cast": [
+        "ms cast as {caster} bm_fireball"
+      ],
+      "duration": 3.6
+    },
+    {
+      "id": "meteor",
+      "title": "bm_meteor: telegraphed AOE, explosion model at the target position",
+      "gif": "wiki/gifs/meteor.gif",
+      "stage": {
+        "target_distance": 10,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "high",
+        "dist": 7.5,
+        "el": 30
+      },
+      "setup": [
+        "tp {caster} {cx} {cy} {cz} 0 9"
+      ],
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast as {caster} bm_meteor"
+      ],
+      "duration": 3.6
+    },
+    {
+      "id": "golem-orbit",
+      "title": "Camera move demo: slow orbit around the golem form (experimental)",
+      "gif": "wiki/gifs/golem-orbit.gif",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 5.2,
+        "focus_y": 1.3,
+        "move": {
+          "type": "orbit",
+          "degrees": -70
+        }
+      },
+      "pre_roll": 0.8,
+      "cast": [
+        "ms cast as {caster} bm_golem"
+      ],
+      "duration": 5.0
+    },
+    {
+      "id": "golem-form",
+      "title": "bm_golem: ModelSpell turns the caster into the golem model",
+      "gif": "wiki/gifs/golem-form.gif",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 5.2,
+        "focus_y": 1.3
+      },
+      "pre_roll": 0.8,
+      "cast": [
+        "ms cast as {caster} bm_golem"
+      ],
+      "duration": 3.5
+    },
+    {
+      "id": "golem-glow",
+      "title": "ModelLookSpell: bmf_golem_glow (tint, glow, enchant, head hidden for 5 s)",
+      "gif": "wiki/gifs/golem-glow.gif",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 5.2,
+        "focus_y": 1.3
+      },
+      "pre_roll": 0.5,
+      "cast": [
+        "ms cast as {caster} bmf_golem_on",
+        {
+          "wait": 2.0
+        },
+        "ms cast as {caster} bmf_golem_glow"
+      ],
+      "duration": 9.0,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "golem-animate",
+      "title": "ModelAnimateSpell: bmf_golem_on, roar once, walk loop x2, stop",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 4.2,
+        "focus_y": 1.2
+      },
+      "pre_roll": 0.5,
+      "cast": [
+        "ms cast as {caster} bmf_golem_on",
+        {
+          "wait": 1.8
+        },
+        "ms cast as {caster} bmf_golem_roar",
+        {
+          "wait": 2.6
+        },
+        "ms cast as {caster} bmf_golem_walk",
+        {
+          "wait": 2.4
+        },
+        "ms cast as {caster} bmf_golem_stop",
+        {
+          "wait": 1.0
+        }
+      ],
+      "duration": 8.5,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/golem-animate.gif"
+    },
+    {
+      "id": "head-flame",
+      "title": "effect `bone`: fireball model follows the golem head bone (bmf_head_flame)",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 3.6,
+        "focus_y": 2.0,
+        "az": 140
+      },
+      "pre_roll": 0.5,
+      "cast": [
+        "ms cast as {caster} bmf_golem_on",
+        {
+          "wait": 1.8
+        },
+        "ms cast as {caster} bmf_head_flame"
+      ],
+      "duration": 6.0,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/head-flame.gif"
+    },
+    {
+      "id": "spell-bmf-head-flame-once",
+      "title": "bone + follow:false: flame dropped where the head was at cast time",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 4.2,
+        "focus_y": 1.9,
+        "az": 100
+      },
+      "pre_roll": 0.5,
+      "cast": [
+        "ms cast as {caster} bmf_golem_on",
+        {
+          "wait": 1.8
+        },
+        "ms cast as {caster} bmf_head_flame_once"
+      ],
+      "duration": 5.5,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bmf-head-flame-once.gif"
+    },
+    {
+      "id": "grow-glacier",
+      "title": "scale-from/scale-to: glacier grows 20% -> 150% (bmf_grow_glacier)",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          2.0,
+          3
+        ],
+        "az": 115,
+        "el": 10,
+        "dist": 7.5
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast as {caster} bmf_grow_glacier"
+      ],
+      "duration": 8.0,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/grow-glacier.gif"
+    },
+    {
+      "id": "spell-hc-ice-wave",
+      "title": "hc_ice_wave: ground projectile raising ice_spike models",
+      "stage": {
+        "target_distance": 14,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_ice_wave"
+      ],
+      "duration": 4.0,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-ice-wave.gif"
+    },
+    {
+      "id": "spell-hc-icicle-volley",
+      "title": "hc_icicle_volley: 3 spinning icicle models",
+      "stage": {
+        "target_distance": 12,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_icicle_volley"
+      ],
+      "duration": 3.6,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-icicle-volley.gif"
+    },
+    {
+      "id": "spell-hc-glacier",
+      "title": "hc_glacier: glacier fan + ice shatter",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          2.2,
+          3
+        ],
+        "az": 115,
+        "el": 10,
+        "dist": 10
+      },
+      "pre_roll": 0.8,
+      "cast": [
+        "ms cast as {caster} hc_glacier"
+      ],
+      "duration": 7.5,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-glacier.gif"
+    },
+    {
+      "id": "spell-hc-ice-slide",
+      "title": "hc_ice_slide: ice_spike trail + leap",
+      "stage": {
+        "target_distance": 10,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_ice_slide"
+      ],
+      "duration": 3.5,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-ice-slide.gif"
+    },
+    {
+      "id": "spell-hc-flame-wall",
+      "title": "hc_flame_wall: fire_wall models in front of the caster",
+      "stage": {
+        "target_distance": 8,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_flame_wall"
+      ],
+      "duration": 4.5,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-flame-wall.gif"
+    },
+    {
+      "id": "spell-hc-phosphor",
+      "title": "hc_phosphor: beam with fire_jet + flame_burst",
+      "stage": {
+        "target_distance": 12,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_phosphor"
+      ],
+      "duration": 3.2,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-phosphor.gif"
+    },
+    {
+      "id": "spell-hc-jet-burn",
+      "title": "hc_jet_burn: fire_jet + leap + flame_burst landing",
+      "stage": {
+        "target_distance": 10,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "side"
+      },
+      "cast": [
+        "ms cast as {caster} hc_jet_burn"
+      ],
+      "duration": 3.8,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-jet-burn.gif"
+    },
+    {
+      "id": "spell-hc-flashfreeze",
+      "title": "hc_flashfreeze: heatwave + flame_burst",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.0,
+          0
+        ],
+        "az": 130,
+        "el": 25,
+        "dist": 9
+      },
+      "cast": [
+        "ms cast as {caster} hc_flashfreeze"
+      ],
+      "duration": 4.2,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-hc-flashfreeze.gif"
+    },
+    {
+      "id": "spell-bm-ember-shield",
+      "title": "bm_ember_shield: 3 orbiting fireball models",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 5.0,
+        "focus_y": 1.2,
+        "el": 14
+      },
+      "cast": [
+        "ms cast as {caster} bm_ember_shield"
+      ],
+      "duration": 5.0,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bm-ember-shield.gif"
+    },
+    {
+      "id": "spell-bm-golem-smash",
+      "title": "bm_golem + bm_golem_smash: attack animation, explosion model, forcetoss",
+      "stage": {
+        "target_distance": 5,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "preset": "side",
+        "dist": 7.5
+      },
+      "pre_roll": 0.5,
+      "cast": [
+        "ms cast as {caster} bm_golem",
+        {
+          "wait": 2.2
+        },
+        "ms cast as {caster} bm_golem_smash"
+      ],
+      "duration": 6.0,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bm-golem-smash.gif"
+    },
+    {
+      "id": "spell-bm-petrify",
+      "title": "bm_petrify: golem skin + tint + glow on the mob you look at",
+      "stage": {
+        "target_distance": 8,
+        "caster": "mannequin",
+        "target": "villager"
+      },
+      "camera": {
+        "focus": "target",
+        "az": 140,
+        "el": 12,
+        "dist": 4.8,
+        "focus_y": 1.2
+      },
+      "setup": [
+        "tp {caster} {cx} {cy} {cz} 0 3"
+      ],
+      "cast": [
+        "ms cast as {caster} bm_petrify"
+      ],
+      "duration": 5.0,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bm-petrify.gif"
+    },
+    {
+      "id": "spell-bm-summon-golem",
+      "title": "bm_summon_golem: SpawnEntitySpell + golem skin + explosion model",
+      "stage": {
+        "target_distance": 9,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "side",
+        "dist": 6.5
+      },
+      "setup": [
+        "tp {caster} {cx} {cy} {cz} 0 12"
+      ],
+      "cast": [
+        "ms cast as {caster} bm_summon_golem"
+      ],
+      "duration": 5.0,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bm-summon-golem.gif"
+    },
+    {
+      "id": "spell-bm-stone-disguise",
+      "title": "bm_stone_disguise: ModelBuffSpell, tinted golem model",
+      "stage": {
+        "target_distance": 6,
+        "caster": "mannequin",
+        "target": null
+      },
+      "camera": {
+        "preset": "front",
+        "dist": 5.2,
+        "focus_y": 1.3
+      },
+      "cast": [
+        "ms cast as {caster} bm_stone_disguise"
+      ],
+      "duration": 4.0,
+      "pre_roll": 0.6,
+      "fps": 15,
+      "width": 440,
+      "gif": "wiki/gifs/spell-bm-stone-disguise.gif"
+    },
+    {
+      "id": "acide-aoe",
+      "title": "model acide_aoe (idle)",
+      "gif": "wiki/gifs/acide-aoe.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          0.3,
+          0
+        ],
+        "az": 150,
+        "el": 40,
+        "dist": 10,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_acide_aoe {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.6,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-explosion",
+      "title": "model explosion (play)",
+      "gif": "wiki/gifs/model-explosion.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.0,
+          0
+        ],
+        "az": 150,
+        "el": 14,
+        "dist": 6.2,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_explosion {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 3.0,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-fire-jet",
+      "title": "model fire_jet (play)",
+      "gif": "wiki/gifs/model-fire-jet.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.0,
+          0
+        ],
+        "az": 100,
+        "el": 12,
+        "dist": 6.0,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_fire_jet {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 2.4,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-fire-wall",
+      "title": "model fire_wall (life)",
+      "gif": "wiki/gifs/model-fire-wall.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.0,
+          0
+        ],
+        "az": 150,
+        "el": 12,
+        "dist": 4.8,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_fire_wall {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.5,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-flame-burst",
+      "title": "model flame_burst (play)",
+      "gif": "wiki/gifs/model-flame-burst.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          0.9,
+          0
+        ],
+        "az": 150,
+        "el": 14,
+        "dist": 4.6,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_flame_burst {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 2.7,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-gojo-blue",
+      "title": "model gojo_blue (spin)",
+      "gif": "wiki/gifs/model-gojo-blue.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.3,
+          0
+        ],
+        "az": 150,
+        "el": 12,
+        "dist": 4.6,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_gojo_blue {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.6,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-gojo-red",
+      "title": "model gojo_red (spin)",
+      "gif": "wiki/gifs/model-gojo-red.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.3,
+          0
+        ],
+        "az": 150,
+        "el": 12,
+        "dist": 5.2,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_gojo_red {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.6,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-heatwave",
+      "title": "model heatwave (play)",
+      "gif": "wiki/gifs/model-heatwave.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.0,
+          0
+        ],
+        "az": 150,
+        "el": 14,
+        "dist": 5.6,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_heatwave {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 3.8,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-ice-shatter",
+      "title": "model ice_shatter (play)",
+      "gif": "wiki/gifs/model-ice-shatter.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          0.7,
+          0
+        ],
+        "az": 150,
+        "el": 14,
+        "dist": 5.0,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_ice_shatter {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 2.4,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-ice-spike",
+      "title": "model ice_spike (life)",
+      "gif": "wiki/gifs/model-ice-spike.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.1,
+          0
+        ],
+        "az": 150,
+        "el": 12,
+        "dist": 5.0,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_ice_spike {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.0,
+      "fps": 15,
+      "width": 440
+    },
+    {
+      "id": "model-icicle",
+      "title": "model icicle (spin)",
+      "gif": "wiki/gifs/model-icicle.gif",
+      "stage": {
+        "target_distance": 2,
+        "caster": null,
+        "target": null
+      },
+      "camera": {
+        "focus": [
+          0,
+          1.3,
+          0
+        ],
+        "az": 150,
+        "el": 10,
+        "dist": 5.0,
+        "move": {
+          "type": "orbit",
+          "degrees": 40
+        }
+      },
+      "pre_roll": 0.6,
+      "cast": [
+        "ms cast at rec_m_icicle {world} {ox} {oy} {oz} 0 0"
+      ],
+      "duration": 4.6,
+      "fps": 15,
+      "width": 440
+    }
+  ]
+}

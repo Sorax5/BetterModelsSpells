@@ -1,0 +1,217 @@
+# Test-only spells for tools/integration/run_tests.py. Copied into run/plugins/MagicSpells/ at run time
+# (and removed again afterwards). Never part of examples/.
+#
+# Probes: `ms cast as <entity> it_probe_<model>` tags every entity tagged `it_subj` with `it_has_<model>`
+# when the caster carries that BetterModel model (condition `hasmodel`). The runner reads the tag back over RCON.
+
+it_probe_golem:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_golem"
+  modifiers:
+    - hasmodel golem required
+
+it_probe_fireball:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_fireball"
+  modifiers:
+    - hasmodel fireball required
+
+it_probe_explosion:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_explosion"
+  modifiers:
+    - hasmodel explosion required
+
+it_probe_glacier:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_glacier"
+  modifiers:
+    - hasmodel glacier required
+
+it_probe_ice_shatter:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_ice_shatter"
+  modifiers:
+    - hasmodel ice_shatter required
+
+it_probe_ice_spike:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_ice_spike"
+  modifiers:
+    - hasmodel ice_spike required
+
+it_probe_icicle:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_icicle"
+  modifiers:
+    - hasmodel icicle required
+
+it_probe_fire_wall:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_fire_wall"
+  modifiers:
+    - hasmodel fire_wall required
+
+it_probe_fire_jet:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_fire_jet"
+  modifiers:
+    - hasmodel fire_jet required
+
+it_probe_flame_burst:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_flame_burst"
+  modifiers:
+    - hasmodel flame_burst required
+
+it_probe_heatwave:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_heatwave"
+  modifiers:
+    - hasmodel heatwave required
+
+# ModelEffect `follow` option. attach: false makes the model an observable item_display entity.
+# Default follow: the display is teleported to the caster every tick.
+it_follow_default:
+  spell-class: ".instant.DummySpell"
+  effects:
+    m:
+      position: caster
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      attach: false
+      duration: 200
+
+# follow: false: the display is dropped once at the caster's cast-time location.
+it_follow_pinned:
+  spell-class: ".instant.DummySpell"
+  effects:
+    m:
+      position: caster
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      follow: false
+      duration: 200
+
+# Effect `duration` (ticks): the display must vanish by itself after 2 s.
+it_effect_duration:
+  spell-class: ".instant.DummySpell"
+  effects:
+    m:
+      position: caster
+      effect: bettermodel
+      model: fireball
+      animation: spin
+      loop: true
+      attach: false
+      duration: 40
+
+# ModelSpell duration (ticks): the golem model is removed after 3 s.
+it_modelspell_short:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelSpell"
+  can-target: self
+  model: golem
+  duration: 60
+
+# ModelBuffSpell natural expiry (seconds).
+it_disguise_short:
+  spell-class: "fr.phylisium.betterModelsSpells.spell.ModelBuffSpell"
+  duration: 3
+  toggle: true
+  cancel-on-death: true
+  model: golem
+
+# Animation / bone conditions (spells-features.yml uses the same condition syntax).
+
+it_probe_anim_golem_roar:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_anim_golem_roar"
+  modifiers:
+    - modelanimation golem:roar required
+
+it_probe_anim_golem_walk:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_anim_golem_walk"
+  modifiers:
+    - modelanimation golem:walk required
+
+it_probe_bone_golem_head:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_bone_golem_head"
+  modifiers:
+    - hasbone golem:head required
+
+it_probe_bone_golem_h_head:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_bone_golem_h_head"
+  modifiers:
+    - hasbone golem:h_head required
+
+it_probe_bone_golem_upper:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_bone_golem_upper"
+  modifiers:
+    - hasbone GOLEM:HEAD required
+
+it_probe_bone_golem_bogus:
+  spell-class: ".ExternalCommandSpell"
+  execute-on-console-instead: true
+  block-chat-output: true
+  command-to-execute:
+    - "tag @e[tag=it_subj] add it_has_bone_golem_bogus"
+  modifiers:
+    - hasbone golem:no_such_bone_xyz required
+
+# it_probe_bone_golem_bogus is a negative control: that bone does not exist, so it must never tag.
