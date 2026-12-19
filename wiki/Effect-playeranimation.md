@@ -17,6 +17,8 @@ The player is drawn with their own skin by a limb model until the animation ends
 2. In the BetterModel config, set `module.player-animation: true`.
 3. Reload BetterModel.
 
+To create your own player animations in Blockbench, see BetterModel's guide: [Create player animation](https://github.com/toxicity188/BetterModel/wiki/Create-player-animation).
+
 ## Keys
 
 | Key | Default | Role |

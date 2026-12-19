@@ -14,6 +14,8 @@ The model name is the file name without `.bbmodel`. `hasmodel` and the passives 
 | `plugins/BetterModel/models/` | regular models | `bettermodel`, `ModelSpell`, `ModelBuffSpell` |
 | `plugins/BetterModel/players/` | player models | `playeranimation` |
 
+To create your own player animations for `players/`, see BetterModel's guide: [Create player animation](https://github.com/toxicity188/BetterModel/wiki/Create-player-animation).
+
 ## Animations
 
 The Blockbench animation name = the `animation:` key. The addon picks the playback mode, not Blockbench:
